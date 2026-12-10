@@ -1,0 +1,12 @@
+{
+  "name": "cinevault-booking-system",
+  "version": "1.0.0",
+  "description": "Film Hall Booking System built with TypeScript, HTML, CSS, and Tailwind CSS",
+  "scripts": {
+    "build": "tsc",
+    "watch": "tsc --watch"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.0"
+  }
+}

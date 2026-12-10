@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CineVault | Film Hall Booking System</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            obsidian: '#09090b',
+            charcoal: '#121216',
+            surface: '#18181f',
+            amberAccent: '#f59e0b',
+            vipPurple: '#8b5cf6',
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          }
+        }
+      }
+    };
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <!-- Custom CSS -->
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="bg-obsidian text-zinc-100 min-h-screen flex flex-col selection:bg-amber-500 selection:text-black">
+
+  <!-- Header -->
+  <header class="border-b border-zinc-800/80 bg-charcoal/80 backdrop-blur-md sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center text-black font-bold shadow-lg shadow-amber-500/20">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <rect x="2" y="4" width="20" height="16" rx="2" />
+            <path d="M7 4v16M17 4v16M2 9h5M17 9h5M2 15h5M17 15h5" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg font-bold tracking-tight text-white leading-none">CINE<span class="text-amber-400">VAULT</span></h1>
+          <p class="text-[11px] text-zinc-400 tracking-wider uppercase mt-0.5">Auditorium 01 &bull; Dolby Atmos</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <button id="btn-reset-hall" type="button" class="text-xs text-zinc-400 hover:text-rose-400 transition px-2.5 py-1.5 rounded-md border border-zinc-800 hover:border-rose-500/40 bg-zinc-900/50">
+          Reset Demo Data
+        </button>
+        <button id="btn-my-tickets" type="button" class="flex items-center gap-2 text-xs sm:text-sm font-medium bg-zinc-800 hover:bg-zinc-700 text-zinc-100 px-3.5 py-2 rounded-lg border border-zinc-700 transition">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z" />
+            <path d="M13 5v2M13 17v2M13 11v2" />
+          </svg>
+          <span>My Tickets</span>
+          <span id="ticket-count-badge" class="bg-amber-500 text-black text-[11px] font-bold px-1.5 py-0.5 rounded-full">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 grid grid-cols-1 lg:grid-cols-12 gap-8">
+
+    <!-- Left Section: Movie Selector + Cinema Auditorium -->
+    <div class="lg:col-span-8 flex flex-col gap-6">
+
+      <!-- Movie & Showtime Selector Bar -->
+      <section class="bg-charcoal border border-zinc-800/90 rounded-2xl p-5 shadow-xl">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
+          <div>
+            <span class="text-xs font-semibold uppercase tracking-wider text-amber-400">Now Showing</span>
+            <h2 id="selected-movie-title" class="text-xl sm:text-2xl font-bold text-white mt-0.5">Dune: Part Two</h2>
+            <p id="selected-movie-meta" class="text-xs text-zinc-400 mt-1">Sci-Fi / Adventure &bull; 2h 46m &bull; PG-13 &bull; IMAX Laser</p>
+          </div>
+
+          <!-- Movie Dropdown -->
+          <div class="flex flex-col gap-1 min-w-[210px]">
+            <label for="movie-select" class="text-[11px] uppercase tracking-wider text-zinc-400 font-medium">Switch Feature Film</label>
+            <select id="movie-select" class="bg-surface border border-zinc-700 text-sm text-white rounded-lg px-3 py-2 focus:outline-none focus:border-amber-400 transition cursor-pointer">
+            </select>
+          </div>
+        </div>
+
+        <!-- Showtimes -->
+        <div class="pt-3 border-t border-zinc-800/80 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2 flex-wrap" id="showtime-container">
+          </div>
+          <div class="text-xs text-zinc-400">
+            <span class="text-zinc-200 font-medium" id="available-seats-counter">0</span> seats available
+          </div>
+        </div>
+      </section>
+
+      <!-- Auditorium Seating Map -->
+      <section class="bg-charcoal border border-zinc-800/90 rounded-2xl p-5 sm:p-8 shadow-xl flex flex-col items-center overflow-x-auto">
+
+        <!-- Cinema Screen -->
+        <div class="w-full max-w-xl mb-10 flex flex-col items-center">
+          <div class="cinema-screen w-full h-3 rounded-t-full bg-gradient-to-r from-amber-500/20 via-amber-300 to-amber-500/20"></div>
+          <div class="screen-glow w-11/12 h-8 -mt-1"></div>
+          <span class="text-[10px] uppercase tracking-[0.35em] text-zinc-500 font-semibold -mt-3">Screen This Way</span>
+        </div>
+
+        <!-- Seat Grid Container -->
+        <div id="seat-grid" class="flex flex-col gap-2.5 select-none min-w-[520px]">
+        </div>
+
+        <!-- Legend -->
+        <div class="mt-9 pt-5 border-t border-zinc-800/80 w-full flex flex-wrap items-center justify-center gap-6 text-xs text-zinc-300">
+          <div class="flex items-center gap-2">
+            <span class="w-5 h-5 rounded-t-md bg-zinc-800 border border-zinc-600 inline-block"></span>
+            <span>Standard ($12)</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="w-5 h-5 rounded-t-md bg-violet-950/80 border border-violet-500/70 inline-block"></span>
+            <span>VIP Recliner ($18)</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="w-5 h-5 rounded-t-md bg-amber-400 border border-amber-300 shadow-sm shadow-amber-400/50 inline-block"></span>
+            <span>Selected</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="w-5 h-5 rounded-t-md bg-zinc-900 border border-zinc-800 opacity-45 inline-block relative after:content-['×'] after:absolute after:inset-0 after:flex after:items-center after:justify-center after:text-zinc-500"></span>
+            <span>Booked</span>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Right Section: Booking Summary & Checkout -->
+    <aside class="lg:col-span-4">
+      <div class="bg-charcoal border border-zinc-800/90 rounded-2xl p-6 shadow-xl sticky top-24">
+        <h3 class="text-lg font-bold text-white flex items-center justify-between">
+          <span>Booking Summary</span>
+          <span id="selected-count-pill" class="text-xs font-mono bg-zinc-800 text-amber-400 px-2.5 py-1 rounded-full">0 Seats</span>
+        </h3>
+
+        <!-- Selected Seats List -->
+        <div class="mt-4">
+          <div id="selected-seats-empty" class="border border-dashed border-zinc-800 rounded-xl p-6 text-center">
+            <p class="text-sm text-zinc-400">No seats selected yet.</p>
+            <p class="text-xs text-zinc-500 mt-1">Click available seats on the hall map to begin.</p>
+          </div>
+
+          <div id="selected-seats-list" class="hidden flex-col gap-2 max-h-48 overflow-y-auto pr-1">
+          </div>
+        </div>
+
+        <!-- Price Breakdown -->
+        <div class="mt-5 pt-4 border-t border-zinc-800/80 space-y-2 text-sm">
+          <div class="flex justify-between text-zinc-400">
+            <span>Tickets Subtotal</span>
+            <span id="subtotal-amount" class="font-mono text-zinc-200">$0.00</span>
+          </div>
+          <div class="flex justify-between text-zinc-400">
+            <span>Booking Fee ($1.50 / ticket)</span>
+            <span id="fee-amount" class="font-mono text-zinc-200">$0.00</span>
+          </div>
+          <div class="flex justify-between text-base font-bold text-white pt-2 border-t border-zinc-800">
+            <span>Total Payable</span>
+            <span id="total-amount" class="font-mono text-amber-400 text-lg">$0.00</span>
+          </div>
+        </div>
+
+        <!-- Customer Details Form -->
+        <form id="booking-form" class="mt-6 space-y-3.5" novalidate>
+          <div>
+            <label for="customer-name" class="block text-xs font-medium text-zinc-400 mb-1">Full Name</label>
+            <input
+              type="text"
+              id="customer-name"
+              placeholder="e.g. Alex Mercer"
+              required
+              class="w-full bg-surface border border-zinc-700 rounded-lg px-3.5 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-amber-400 transition"
+            />
+          </div>
+
+          <div>
+            <label for="customer-email" class="block text-xs font-medium text-zinc-400 mb-1">Email Address (for E-Ticket)</label>
+            <input
+              type="email"
+              id="customer-email"
+              placeholder="alex@example.com"
+              required
+              class="w-full bg-surface border border-zinc-700 rounded-lg px-3.5 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-amber-400 transition"
+            />
+          </div>
+
+          <p id="form-error" class="text-xs text-rose-400 hidden"></p>
+
+          <button
+            type="submit"
+            id="btn-confirm-booking"
+            disabled
+            class="w-full py-3 px-4 rounded-xl font-semibold text-sm bg-amber-500 hover:bg-amber-400 disabled:bg-zinc-800 disabled:text-zinc-500 disabled:cursor-not-allowed text-black transition shadow-lg shadow-amber-500/10 cursor-pointer"
+          >
+            Confirm &amp; Issue Tickets
+          </button>
+        </form>
+      </div>
+    </aside>
+  </main>
+
+  <!-- E-Ticket Receipt Modal -->
+  <div id="ticket-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+    <div class="bg-charcoal border border-zinc-700 rounded-2xl max-w-md w-full overflow-hidden shadow-2xl animate-modal">
+      <div class="bg-gradient-to-r from-amber-500 to-amber-600 px-6 py-4 text-black flex items-center justify-between">
+        <div>
+          <p class="text-[11px] font-bold uppercase tracking-widest opacity-80">Booking Confirmed</p>
+          <h3 class="text-lg font-extrabold">CINEVAULT E-TICKET</h3>
+        </div>
+        <button id="btn-close-modal" type="button" class="w-8 h-8 rounded-full bg-black/15 hover:bg-black/25 flex items-center justify-center font-bold text-black">
+          &times;
+        </button>
+      </div>
+
+      <div id="modal-ticket-body" class="p-6 space-y-4">
+      </div>
+
+      <div class="px-6 pb-6">
+        <button id="btn-done-modal" type="button" class="w-full py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white text-sm font-medium transition">
+          Done
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Booking History Drawer / Modal -->
+  <div id="history-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+    <div class="bg-charcoal border border-zinc-700 rounded-2xl max-w-lg w-full max-h-[85vh] flex flex-col overflow-hidden shadow-2xl">
+      <div class="px-6 py-4 border-b border-zinc-800 flex items-center justify-between">
+        <h3 class="text-base font-bold text-white">Booked Tickets History</h3>
+        <button id="btn-close-history" type="button" class="text-zinc-400 hover:text-white text-xl leading-none">&times;</button>
+      </div>
+      <div id="history-list" class="p-6 overflow-y-auto space-y-3 flex-1">
+      </div>
+    </div>
+  </div>
+
+  <!-- Compiled JavaScript output from app.ts -->
+  <script type="module" src="./dist/app.js"></script>
+</body>
+</html>

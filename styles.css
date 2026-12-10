@@ -1,0 +1,83 @@
+/* Custom Cinema Hall Styles & Animations */
+
+body {
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  background-image: radial-gradient(circle at 50% 0%, rgba(245, 158, 11, 0.06), transparent 45%);
+}
+
+/* Perspective Curved Screen Effect */
+.cinema-screen {
+  transform: perspective(300px) rotateX(-18deg);
+  box-shadow: 0 0 28px rgba(251, 191, 36, 0.55);
+}
+
+.screen-glow {
+  background: linear-gradient(180deg, rgba(251, 191, 36, 0.16) 0%, rgba(251, 191, 36, 0) 100%);
+  clip-path: polygon(6% 0%, 94% 0%, 100% 100%, 0% 100%);
+}
+
+/* Individual Seat Styling */
+.seat-btn {
+  position: relative;
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.16s ease, box-shadow 0.16s ease;
+  border-top-left-radius: 7px;
+  border-top-right-radius: 7px;
+  border-bottom-left-radius: 3px;
+  border-bottom-right-radius: 3px;
+}
+
+/* Armrest accent bar at bottom of each seat */
+.seat-btn::after {
+  content: '';
+  position: absolute;
+  bottom: 2px;
+  left: 3px;
+  right: 3px;
+  height: 2px;
+  border-radius: 2px;
+  background-color: currentColor;
+  opacity: 0.35;
+}
+
+.seat-btn:not(:disabled):hover {
+  transform: translateY(-2px) scale(1.06);
+}
+
+.seat-btn:not(:disabled):active {
+  transform: scale(0.96);
+}
+
+/* Modal Entrance Animation */
+@keyframes modalPop {
+  from {
+    opacity: 0;
+    transform: scale(0.95) translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.animate-modal {
+  animation: modalPop 0.2s ease-out forwards;
+}
+
+/* Subtle Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #121216;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #27272a;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #3f3f46;
+}
