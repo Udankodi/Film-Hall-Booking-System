@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CineVault | Manage</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-[#09090b] text-zinc-100 min-h-screen p-4 sm:p-8">
+  <main class="max-w-5xl mx-auto space-y-6">
+    <div class="flex justify-between items-center">
+      <h1 class="text-2xl font-bold">Manage <span id="role-label" class="text-amber-400 text-sm"></span></h1>
+      <a href="index.html" class="text-sm text-zinc-400 hover:text-white">&larr; Back to booking</a>
+    </div>
+    <p id="error" role="alert" class="text-sm text-rose-400"></p>
+
+    <section class="bg-[#121216] border border-zinc-800 rounded-2xl p-5">
+      <h2 class="font-bold mb-3">Films and showtimes</h2>
+      <form id="movie-form" class="grid grid-cols-2 sm:grid-cols-6 gap-2 mb-4 text-sm">
+        <input name="title" required placeholder="Film title" aria-label="Film title" class="col-span-2 bg-zinc-900 border border-zinc-700 rounded px-2 py-1" />
+        <input name="genre" placeholder="Genre" aria-label="Genre" class="bg-zinc-900 border border-zinc-700 rounded px-2 py-1" />
+        <input name="duration" placeholder="2h 10m" aria-label="Duration" class="bg-zinc-900 border border-zinc-700 rounded px-2 py-1" />
+        <input name="rating" placeholder="Rating" aria-label="Rating" class="bg-zinc-900 border border-zinc-700 rounded px-2 py-1" />
+        <input name="format" placeholder="Format" aria-label="Format" class="bg-zinc-900 border border-zinc-700 rounded px-2 py-1" />
+        <label class="col-span-2 sm:col-span-6 text-xs text-zinc-400">Film picture (optional)
+          <input id="movie-poster" type="file" accept="image/*" class="block mt-1" />
+        </label>
+        <button class="col-span-2 sm:col-span-6 bg-amber-500 text-black font-semibold rounded py-1.5">Add film</button>
+      </form>
+      <div id="movies" class="space-y-3"></div>
+    </section>
+
+    <section class="bg-[#121216] border border-zinc-800 rounded-2xl p-5 overflow-x-auto">
+      <h2 class="font-bold mb-1">All bookings</h2>
+      <p id="totals" class="text-xs text-zinc-400 mb-3"></p>
+      <table class="w-full text-sm text-left"><tbody id="bookings"></tbody></table>
+    </section>
+
+    <section id="users-section" class="hidden bg-[#121216] border border-zinc-800 rounded-2xl p-5 overflow-x-auto">
+      <h2 class="font-bold mb-3">User accounts (admin only)</h2>
+      <table class="w-full text-sm text-left"><tbody id="users"></tbody></table>
+    </section>
+  </main>
+
+  <script>
+    const el = (id) => document.getElementById(id);
+    let me;
+
+    async function request(url, body) {
+      const res = await fetch(url, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : undefined);
+      if (res.status === 401) location.replace('login.html');
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error);
+      return data;
+    }
+
+    // textContent keeps names typed by users from running as code
+    function addRow(table, values, control) {
+      const row = table.insertRow();
+      row.className = 'border-t border-zinc-800';
+      for (const value of values) {
+        const cell = row.insertCell();
+        cell.className = 'py-2 pr-3';
+        cell.textContent = value;
+      }
+      const last = row.insertCell();
+      last.className = 'py-2 text-right whitespace-nowrap';
+      if (control) last.append(...control);
+    }
+
+    function button(text, question, url, body) {
+      const b = document.createElement('button');
+      b.textContent = text;
+      b.className = 'ml-2 text-xs text-rose-400 border border-rose-500/40 rounded px-2 py-1';
+      b.onclick = () => { if (confirm(question)) act(url, body); };
+      return b;
+    }
+
+    async function act(url, body) {
+      el('error').textContent = '';
+      try { await request(url, body); }
+      catch (err) {
+        el('error').textContent = err.message;
+        scrollTo(0, 0);
+      }
+      await load();
+    }
+
+    function make(tag, className, text) {
+      const node = document.createElement(tag);
+      node.className = className;
+      if (text) node.textContent = text;
+      return node;
+    }
+
+    function input(type, value, label) {
+      const node = make('input', 'bg-zinc-900 border border-zinc-700 rounded px-2 py-1 text-xs [color-scheme:dark]');
+      node.type = type;
+      node.value = value;
+      node.setAttribute('aria-label', label);
+      return node;
+    }
+
+    function plainButton(text, onclick) {
+      const b = make('button', 'text-xs text-amber-400 border border-amber-500/40 rounded px-2 py-1', text);
+      b.onclick = onclick;
+      return b;
+    }
+
+    // One line per show; the line without an existing show adds a new one
+    function showLine(movie, show) {
+      const line = make('div', 'flex flex-wrap items-center gap-2');
+      const date = input('date', show ? show.date : '', 'Date for ' + movie.title);
+      const time = input('time', show ? show.time : '', 'Time for ' + movie.title);
+      line.append(date, time);
+      if (show) {
+        line.append(
+          plainButton('Save', () => act('/api/manage/show/update', { id: show.id, date: date.value, time: time.value })),
+          button('Delete', 'Delete this show?', '/api/manage/show/delete', { id: show.id }));
+      } else {
+        line.append(plainButton('Add show', () => act('/api/manage/show/add', { movieId: movie.id, date: date.value, time: time.value })));
+      }
+      return line;
+    }
+
+    // Shrink the chosen picture before sending it to the database
+    async function readPoster(file) {
+      if (!file) return '';
+      const image = await createImageBitmap(file);
+      const scale = Math.min(1, 800 / Math.max(image.width, image.height));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(image.width * scale);
+      canvas.height = Math.round(image.height * scale);
+      canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
+      return canvas.toDataURL('image/jpeg', 0.8);
+    }
+
+    async function choosePoster(file) {
+      try { return await readPoster(file); }
+      catch {
+        el('error').textContent = 'That file could not be read. Please use a JPG or PNG picture.';
+        scrollTo(0, 0);
+        return null;
+      }
+    }
+
+    function posterLine(movie) {
+      const line = make('div', 'flex flex-wrap items-center gap-3');
+      if (movie.poster) {
+        const preview = make('img', 'w-16 h-20 object-cover rounded');
+        preview.src = movie.poster;
+        preview.alt = '';
+        line.append(preview);
+      }
+      const picker = make('input', 'text-xs text-zinc-400');
+      picker.type = 'file';
+      picker.accept = 'image/*';
+      picker.setAttribute('aria-label', 'Picture for ' + movie.title);
+      picker.onchange = async () => {
+        const poster = await choosePoster(picker.files[0]);
+        if (poster) act('/api/manage/movie/poster', { id: movie.id, poster });
+      };
+      line.append(picker);
+      return line;
+    }
+
+    async function loadFilms() {
+      const movies = await request('/api/manage/movies');
+      el('movies').replaceChildren(...movies.map((m) => {
+        const card = make('div', 'border border-zinc-800 rounded-xl p-3 space-y-2');
+        const head = make('div', 'flex justify-between items-center');
+        head.append(
+          make('strong', '', m.title),
+          button('Delete film', 'Delete ' + m.title + ' and its showtimes?', '/api/manage/movie/delete', { id: m.id }));
+        card.append(head, posterLine(m), ...m.shows.map((s) => showLine(m, s)), showLine(m));
+        return card;
+      }));
+    }
+
+    el('movie-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const form = e.target;
+      const poster = await choosePoster(el('movie-poster').files[0]);
+      if (poster === null) return;
+      await act('/api/manage/movie/add', { ...Object.fromEntries(new FormData(form)), poster });
+      if (!el('error').textContent) form.reset();
+    });
+
+    async function load() {
+      me = await request('/api/me');
+      el('role-label').textContent = me.role;
+      await loadFilms();
+
+      const bookings = await request('/api/manage/bookings');
+      const revenue = bookings.reduce((sum, b) => sum + b.totalPaid, 0);
+      el('totals').textContent = bookings.length + ' bookings, $' + revenue.toFixed(2) + ' total';
+      el('bookings').replaceChildren();
+      for (const b of bookings) {
+        addRow(el('bookings'),
+          [b.bookingId, b.username, b.movieTitle, b.showtime, b.seats, '$' + b.totalPaid.toFixed(2)],
+          [button('Cancel', 'Cancel booking ' + b.bookingId + '?', '/api/manage/cancel', { id: b.id })]);
+      }
+
+      if (me.role !== 'admin') return;
+      el('users-section').classList.remove('hidden');
+      const users = await request('/api/admin/users');
+      el('users').replaceChildren();
+      for (const u of users) {
+        let controls = null;
+        if (u.id !== me.id) {
+          const select = document.createElement('select');
+          select.className = 'bg-zinc-900 border border-zinc-700 rounded px-2 py-1 text-xs';
+          select.setAttribute('aria-label', 'Role for ' + u.username);
+          for (const role of ['user', 'manager', 'admin']) select.add(new Option(role, role, false, role === u.role));
+          select.onchange = () => act('/api/admin/role', { id: u.id, role: select.value });
+          controls = [select, button('Delete', 'Delete ' + u.username + ' and all their bookings?', '/api/admin/delete', { id: u.id })];
+        }
+        addRow(el('users'), [u.username, u.full_name, u.email, u.id === me.id ? u.role + ' (you)' : ''], controls);
+      }
+    }
+
+    load().catch((err) => { el('error').textContent = err.message; });
+  </script>
+</body>
+</html>
