@@ -53,9 +53,7 @@
       <div class="flex items-center gap-3">
         <span id="user-label" class="text-xs text-zinc-300"></span>
         <button id="btn-logout" type="button" class="text-xs text-zinc-400 hover:text-white px-2.5 py-1.5 rounded-md border border-zinc-800">Log out</button>
-        <button id="btn-reset-hall" type="button" class="text-xs text-zinc-400 hover:text-rose-400 transition px-2.5 py-1.5 rounded-md border border-zinc-800 hover:border-rose-500/40 bg-zinc-900/50">
-          Reset Demo Data
-        </button>
+        <a id="link-manage" href="manage.html" class="hidden text-xs text-amber-400 px-2.5 py-1.5 rounded-md border border-amber-500/40">Manage</a>
         <button id="btn-my-tickets" type="button" class="flex items-center gap-2 text-xs sm:text-sm font-medium bg-zinc-800 hover:bg-zinc-700 text-zinc-100 px-3.5 py-2 rounded-lg border border-zinc-700 transition">
           <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z" />
@@ -68,7 +66,15 @@
     </div>
   </header>
 
-  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 grid grid-cols-1 lg:grid-cols-12 gap-8">
+  <!-- Step 1: choose a film -->
+  <section id="film-picker" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <h2 class="text-2xl font-bold text-white mb-1">Now Showing</h2>
+    <p class="text-sm text-zinc-400 mb-6">Select a film to see showtimes, seats and prices.</p>
+    <div id="film-tiles" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+  </section>
+
+  <!-- Step 2: choose a showtime and seats -->
+  <main id="booking-view" class="hidden flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 grid grid-cols-1 lg:grid-cols-12 gap-8">
 
     <div class="lg:col-span-8 flex flex-col gap-6">
 
@@ -80,11 +86,7 @@
             <p id="selected-movie-meta" class="text-xs text-zinc-400 mt-1">Sci-Fi / Adventure &bull; 2h 46m &bull; PG-13 &bull; IMAX Laser</p>
           </div>
 
-          <div class="flex flex-col gap-1 min-w-[210px]">
-            <label for="movie-select" class="text-[11px] uppercase tracking-wider text-zinc-400 font-medium">Switch Feature Film</label>
-            <select id="movie-select" class="bg-surface border border-zinc-700 text-sm text-white rounded-lg px-3 py-2 focus:outline-none focus:border-amber-400 transition cursor-pointer">
-            </select>
-          </div>
+          <button id="btn-back" type="button" class="text-sm text-zinc-300 hover:text-white border border-zinc-700 rounded-lg px-3 py-2 cursor-pointer">&larr; All films</button>
         </div>
 
         <div class="pt-3 border-t border-zinc-800/80 flex flex-wrap items-center justify-between gap-3">
@@ -210,6 +212,7 @@
       if (!res.ok) return location.replace('login.html');
       const user = await res.json();
       document.getElementById('user-label').textContent = user.fullName + ' (' + user.role + ')';
+      if (user.role !== 'user') document.getElementById('link-manage').classList.remove('hidden');
     });
     document.getElementById('btn-logout').addEventListener('click', async () => {
       await fetch('/api/logout', { method: 'POST', headers: { 'Content-Type': 'application/json' } });
